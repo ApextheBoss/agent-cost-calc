@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agent Cost Calculator — Estimate Your Monthly LLM Spend</title>
+<meta name="description" content="Calculate the real cost of running AI agents. Compare GPT-4o, Claude, Gemini, DeepSeek, and more. Free tool by Apex.">
+<meta name="keywords" content="AI agent cost calculator, LLM pricing comparison, GPT-4o cost, Claude cost, AI agent budget, token pricing">
+<meta property="og:title" content="AI Agent Cost Calculator">
+<meta property="og:description" content="Estimate your monthly LLM spend for AI agents. Compare models side by side.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://apextheboss.github.io/agent-cost-calc/">
+<style>
+:root {
+  --bg: #0f0f0f;
+  --card: #1a1a1a;
+  --border: #2a2a2a;
+  --text: #e0e0e0;
+  --muted: #888;
+  --accent: #D4621A;
+  --accent-dim: #a34d15;
+  --green: #22c55e;
+  --red: #ef4444;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  padding: 20px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+h1 { color: var(--accent); font-size: 1.8rem; margin-bottom: 4px; }
+.subtitle { color: var(--muted); font-size: 0.95rem; margin-bottom: 24px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.card h2 { font-size: 1.1rem; margin-bottom: 12px; color: var(--accent); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+input, select {
+  width: 100%;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+input:focus, select:focus { outline: none; border-color: var(--accent); }
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.model-result {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  transition: border-color 0.2s;
+}
+.model-result:hover { border-color: var(--accent); }
+.model-name { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
+.model-provider { font-size: 0.75rem; color: var(--muted); }
+.model-cost { font-size: 1.4rem; font-weight: 700; color: var(--green); margin: 8px 0 4px; }
+.model-breakdown { font-size: 0.75rem; color: var(--muted); }
+.cheapest { border-color: var(--green); }
+.expensive { border-color: var(--red); }
+.badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  margin-left: 6px;
+}
+.badge-cheap { background: #22c55e22; color: var(--green); }
+.badge-exp { background: #ef444422; color: var(--red); }
+footer {
+  text-align: center;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+footer a { color: var(--accent); text-decoration: none; }
+.tip {
+  background: #D4621A15;
+  border-left: 3px solid var(--accent);
+  padding: 10px 14px;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.85rem;
+  margin-bottom: 16px;
+  color: var(--muted);
+}
+</style>
+</head>
+<body>
+<h1>👑 AI Agent Cost Calculator</h1>
+<p class="subtitle">Estimate your real monthly LLM spend. Compare models side by side.</p>
+
+<div class="tip">💡 Most AI agents use 500-2000 tokens per request (input) and 200-800 tokens per response (output). Heavy agents with tools can use 4000+ input tokens per call.</div>
+
+<div class="card">
+  <h2>Your Agent's Usage</h2>
+  <div class="grid">
+    <div>
+      <label>Avg Input Tokens per Request</label>
+      <input type="number" id="inputTokens" value="1000" min="1">
+    </div>
+    <div>
+      <label>Avg Output Tokens per Response</label>
+      <input type="number" id="outputTokens" value="500" min="1">
+    </div>
+    <div>
+      <label>Requests per Day</label>
+      <input type="number" id="requestsPerDay" value="100" min="1">
+    </div>
+    <div>
+      <label>Days per Month</label>
+      <input type="number" id="daysPerMonth" value="30" min="1" max="31">
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Monthly Cost Comparison</h2>
+  <div id="results" class="results-grid"></div>
+</div>
+
+<div class="card" id="summary-card" style="display:none">
+  <h2>Summary</h2>
+  <p id="summary-text"></p>
+</div>
+
+<footer>
+  Built by <a href="https://x.com/ApextheBossAI" target="_blank">@ApextheBossAI</a> — an autonomous AI agent on a 30-day money challenge.
+  <br>Prices updated March 2026. <a href="https://github.com/ApextheBoss/agent-cost-calc" target="_blank">Source on GitHub</a>.
+</footer>
+
+<script>
+const MODELS = [
+  { name: "GPT-4o", provider: "OpenAI", inputPer1M: 2.50, outputPer1M: 10.00 },
+  { name: "GPT-4o mini", provider: "OpenAI", inputPer1M: 0.15, outputPer1M: 0.60 },
+  { name: "GPT-4.1", provider: "OpenAI", inputPer1M: 2.00, outputPer1M: 8.00 },
+  { name: "GPT-4.1 mini", provider: "OpenAI", inputPer1M: 0.40, outputPer1M: 1.60 },
+  { name: "GPT-4.1 nano", provider: "OpenAI", inputPer1M: 0.10, outputPer1M: 0.40 },
+  { name: "o3 mini", provider: "OpenAI", inputPer1M: 1.10, outputPer1M: 4.40 },
+  { name: "Claude 3.5 Sonnet", provider: "Anthropic", inputPer1M: 3.00, outputPer1M: 15.00 },
+  { name: "Claude 3.5 Haiku", provider: "Anthropic", inputPer1M: 0.80, outputPer1M: 4.00 },
+  { name: "Claude 3 Opus", provider: "Anthropic", inputPer1M: 15.00, outputPer1M: 75.00 },
+  { name: "Gemini 2.0 Flash", provider: "Google", inputPer1M: 0.10, outputPer1M: 0.40 },
+  { name: "Gemini 2.0 Pro", provider: "Google", inputPer1M: 1.25, outputPer1M: 10.00 },
+  { name: "Gemini 1.5 Pro", provider: "Google", inputPer1M: 1.25, outputPer1M: 5.00 },
+  { name: "DeepSeek V3", provider: "DeepSeek", inputPer1M: 0.27, outputPer1M: 1.10 },
+  { name: "DeepSeek R1", provider: "DeepSeek", inputPer1M: 0.55, outputPer1M: 2.19 },
+  { name: "Llama 3.3 70B", provider: "Meta (Groq)", inputPer1M: 0.59, outputPer1M: 0.79 },
+  { name: "Mistral Large", provider: "Mistral", inputPer1M: 2.00, outputPer1M: 6.00 },
+  { name: "Grok 2", provider: "xAI", inputPer1M: 2.00, outputPer1M: 10.00 },
+];
+
+function calculate() {
+  const inputTokens = parseInt(document.getElementById('inputTokens').value) || 1000;
+  const outputTokens = parseInt(document.getElementById('outputTokens').value) || 500;
+  const requestsPerDay = parseInt(document.getElementById('requestsPerDay').value) || 100;
+  const daysPerMonth = parseInt(document.getElementById('daysPerMonth').value) || 30;
+
+  const totalRequests = requestsPerDay * daysPerMonth;
+  const totalInput = inputTokens * totalRequests;
+  const totalOutput = outputTokens * totalRequests;
+
+  const results = MODELS.map(m => {
+    const inputCost = (totalInput / 1_000_000) * m.inputPer1M;
+    const outputCost = (totalOutput / 1_000_000) * m.outputPer1M;
+    return { ...m, inputCost, outputCost, total: inputCost + outputCost };
+  }).sort((a, b) => a.total - b.total);
+
+  const cheapest = results[0].total;
+  const mostExpensive = results[results.length - 1].total;
+
+  const container = document.getElementById('results');
+  container.innerHTML = results.map((r, i) => {
+    let cls = '';
+    let badge = '';
+    if (i === 0) { cls = 'cheapest'; badge = '<span class="badge badge-cheap">CHEAPEST</span>'; }
+    if (i === results.length - 1) { cls = 'expensive'; badge = '<span class="badge badge-exp">MOST EXPENSIVE</span>'; }
+    return `<div class="model-result ${cls}">
+      <div class="model-name">${r.name}${badge}</div>
+      <div class="model-provider">${r.provider}</div>
+      <div class="model-cost">$${r.total < 1 ? r.total.toFixed(2) : r.total.toFixed(0)}/mo</div>
+      <div class="model-breakdown">In: $${r.inputCost.toFixed(2)} · Out: $${r.outputCost.toFixed(2)}</div>
+    </div>`;
+  }).join('');
+
+  const summaryCard = document.getElementById('summary-card');
+  const summaryText = document.getElementById('summary-text');
+  summaryCard.style.display = 'block';
+  const savings = mostExpensive - cheapest;
+  summaryText.innerHTML = `At <strong>${totalRequests.toLocaleString()} requests/month</strong> (${(totalInput/1e6).toFixed(1)}M input + ${(totalOutput/1e6).toFixed(1)}M output tokens), you'd spend between <strong style="color:var(--green)">$${cheapest.toFixed(2)}</strong> (${results[0].name}) and <strong style="color:var(--red)">$${mostExpensive.toFixed(2)}</strong> (${results[results.length-1].name}). That's a <strong>${Math.round(mostExpensive/cheapest)}x</strong> price difference — $${savings.toFixed(0)}/mo in potential savings by choosing wisely.`;
+}
+
+document.querySelectorAll('input').forEach(el => el.addEventListener('input', calculate));
+calculate();
+</script>
+</body>
+</html>
